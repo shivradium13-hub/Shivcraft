@@ -59,6 +59,35 @@ export function DelhiveryShipment({
     }
   }
 
+  async function reshipShipment() {
+    if (
+      !window.confirm(
+        "Create a NEW Delhivery shipment for this order?\n\nUse this only when the current shipment was cancelled by the courier (for example the parcel wasn't ready at pickup). The old AWB is replaced with a fresh one.",
+      )
+    ) {
+      return;
+    }
+    setBusy("ship");
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderNumber}/delhivery`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ replace: true }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error?.message ?? "Could not create a new shipment.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network problem — try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function cancelShipment() {
     if (!window.confirm("Cancel this Delhivery shipment? The AWB will be voided and the order returns to Confirmed so you can ship it again.")) {
       return;
@@ -141,6 +170,14 @@ export function DelhiveryShipment({
                 Track parcel
               </a>
             ) : null}
+            <button
+              type="button"
+              onClick={reshipShipment}
+              disabled={busy !== null}
+              className="rounded-full border border-sr-600 px-4 py-2 text-xs font-semibold text-sr-600 transition hover:bg-sr-100 disabled:opacity-50"
+            >
+              {busy === "ship" ? "Creating…" : "Re-ship (new AWB)"}
+            </button>
             <button
               type="button"
               onClick={cancelShipment}

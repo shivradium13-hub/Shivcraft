@@ -27,7 +27,7 @@ const DEFAULT_ITEM_WEIGHT_G = 500;
  * when Delhivery is not configured, so the shop can keep using the manual note.
  */
 export const POST = route(
-  async (_request: Request, context: RouteContext<"/api/admin/orders/[orderNumber]/delhivery">) => {
+  async (request: Request, context: RouteContext<"/api/admin/orders/[orderNumber]/delhivery">) => {
     const admin = await requireAdmin();
     const { orderNumber } = await context.params;
 
@@ -38,14 +38,31 @@ export const POST = route(
       );
     }
 
+    // Re-ship: the courier cancelled the old shipment (e.g. the parcel wasn't
+    // ready at pickup), so the admin asks for a fresh AWB to replace the dead one.
+    let replace = false;
+    try {
+      const body = (await request.json()) as { replace?: unknown } | null;
+      replace = body?.replace === true;
+    } catch {
+      /* no body — an ordinary first-time create */
+    }
+
     const order = await getAdminOrder(orderNumber);
     if (!order) throw new ApiError("NOT_FOUND", "That order does not exist.");
 
-    if (order.delhiveryAwb) {
-      throw new ApiError("CONFLICT", `A shipment already exists for this order (AWB ${order.delhiveryAwb}).`);
+    const previousAwb = order.delhiveryAwb;
+    if (previousAwb && !replace) {
+      throw new ApiError("CONFLICT", `A shipment already exists for this order (AWB ${previousAwb}).`);
     }
     if (order.status === "CANCELLED" || order.status === "DELIVERED") {
       throw new ApiError("CONFLICT", `A ${order.status.toLowerCase()} order cannot be shipped.`);
+    }
+
+    // When re-shipping, try to void the old AWB first — best effort, since it is
+    // usually already cancelled by the courier (that is why we're re-shipping).
+    if (previousAwb && replace) {
+      await cancelShipment(previousAwb).catch(() => {});
     }
 
     // Parcel weight: sum the products' own weights where known, else a default.
@@ -111,7 +128,9 @@ export const POST = route(
       await tx.insert(orderEvents).values({
         orderId: order.id,
         status: moveToShipped ? "SHIPPED" : order.status,
-        note: `Delhivery shipment created · AWB ${created.awb}`,
+        note: previousAwb
+          ? `Delhivery shipment re-created · AWB ${created.awb} (replaced ${previousAwb})`
+          : `Delhivery shipment created · AWB ${created.awb}`,
         actorId: admin.id,
       });
 
