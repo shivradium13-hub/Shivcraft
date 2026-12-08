@@ -15,6 +15,10 @@ export type WhatsappSettings = {
   otpResendSeconds: number;
   otpMaxAttempts: number;
 
+  /** 2-step admin sign-in: require a WhatsApp OTP after the admin password.
+   *  Uses the same OTP template/timings above, sent to the admin's own number. */
+  adminOtpEnabled: boolean;
+
   /** Independent order-notification toggles. */
   notifyConfirmed: boolean;
   notifyShipped: boolean;
@@ -42,6 +46,7 @@ export const DEFAULT_WHATSAPP: WhatsappSettings = {
   otpTtlMinutes: 5,
   otpResendSeconds: 45,
   otpMaxAttempts: 5,
+  adminOtpEnabled: false,
   notifyConfirmed: true,
   notifyShipped: true,
   notifyOutForDelivery: true,
@@ -81,6 +86,7 @@ export function normaliseWhatsapp(value: unknown): WhatsappSettings {
     otpTtlMinutes: int(v.otpTtlMinutes, d.otpTtlMinutes, 1, 30),
     otpResendSeconds: int(v.otpResendSeconds, d.otpResendSeconds, 15, 300),
     otpMaxAttempts: int(v.otpMaxAttempts, d.otpMaxAttempts, 3, 10),
+    adminOtpEnabled: bool(v.adminOtpEnabled, d.adminOtpEnabled),
     notifyConfirmed: bool(v.notifyConfirmed, d.notifyConfirmed),
     notifyShipped: bool(v.notifyShipped, d.notifyShipped),
     notifyOutForDelivery: bool(v.notifyOutForDelivery, d.notifyOutForDelivery),

@@ -123,6 +123,24 @@ export function WhatsappSettingsForm({ initial }: { initial: WhatsappSettings })
         </div>
       </Section>
 
+      <Section
+        title="Admin login security (2-step)"
+        subtitle="Require a WhatsApp OTP after the admin password, so a stolen password alone can't open the admin panel."
+      >
+        <Toggle
+          label="Require an OTP code on admin login"
+          hint="The code is sent on WhatsApp to the admin account's own number, using the OTP template below. Needs WhatsApp to be live and a mobile number on the admin account."
+          checked={v.adminOtpEnabled}
+          onChange={(x) => set("adminOtpEnabled", x)}
+        />
+        <p className="rounded-lg bg-sr-100 px-3 py-2 text-xs text-sr-700">
+          <strong>Before you rely on it:</strong> after turning this on and saving, open the admin in a
+          private/incognito window and sign in — make sure the code actually arrives on WhatsApp. You stay
+          signed in here, so if it doesn&rsquo;t arrive you can simply turn it back off. In an emergency the
+          developer can switch it off from the server (ADMIN_OTP_DISABLED).
+        </p>
+      </Section>
+
       <Section title="Order notifications" subtitle="Independent toggles for each order status update.">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Toggle label="Order confirmed" checked={v.notifyConfirmed} onChange={(x) => set("notifyConfirmed", x)} />

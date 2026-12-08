@@ -38,6 +38,9 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Enter your email or mobile number.").max(255),
   password: z.string().min(1, "Enter your password."),
+  /** Second factor for admin 2-step sign-in. Absent on the first (password)
+   *  step; present (6 digits) on the OTP step. Ignored for non-admin accounts. */
+  code: z.string().trim().regex(/^\d{4,8}$/).optional(),
 });
 
 export const forgotPasswordSchema = z.object({ email });

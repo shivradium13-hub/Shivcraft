@@ -39,6 +39,13 @@ export function LoginForm({ next }: { next?: string }) {
         return;
       }
 
+      // Admin accounts with 2-step sign-in complete the OTP step on the admin
+      // page, which has that flow. (Customers never get this.)
+      if (json?.data?.twoFactorRequired) {
+        router.replace("/admin");
+        return;
+      }
+
       const destination = next ?? (json.data.user.role === "ADMIN" ? "/admin" : "/");
       router.replace(destination);
       router.refresh();
