@@ -129,9 +129,15 @@ export function WhatsappSettingsForm({ initial }: { initial: WhatsappSettings })
       >
         <Toggle
           label="Require an OTP code on admin login"
-          hint="The code is sent on WhatsApp to the admin account's own number, using the OTP template below. Needs WhatsApp to be live and a mobile number on the admin account."
+          hint="After the admin password, a code is sent on WhatsApp (using the OTP template below) and must be entered to finish signing in. Needs WhatsApp to be live."
           checked={v.adminOtpEnabled}
           onChange={(x) => set("adminOtpEnabled", x)}
+        />
+        <TextField
+          label="WhatsApp number for the code"
+          value={v.adminOtpPhone}
+          onChange={(x) => set("adminOtpPhone", x)}
+          placeholder="e.g. 98765 43210 (your own number)"
         />
         <p className="rounded-lg bg-sr-100 px-3 py-2 text-xs text-sr-700">
           <strong>Before you rely on it:</strong> after turning this on and saving, open the admin in a

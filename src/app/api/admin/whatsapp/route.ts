@@ -16,6 +16,7 @@ const schema = z.object({
   otpResendSeconds: z.number().min(15).max(300).optional(),
   otpMaxAttempts: z.number().min(3).max(10).optional(),
   adminOtpEnabled: z.boolean().optional(),
+  adminOtpPhone: z.string().max(20).optional(),
   notifyConfirmed: z.boolean().optional(),
   notifyShipped: z.boolean().optional(),
   notifyOutForDelivery: z.boolean().optional(),

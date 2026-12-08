@@ -88,11 +88,12 @@ export const POST = route(async (request: Request) => {
   if (account.role === "ADMIN" && process.env.ADMIN_OTP_DISABLED !== "1") {
     const wa = await getWhatsappSettings();
     if (wa.adminOtpEnabled) {
-      const phone = account.phone ? normalisePhone10(account.phone) : "";
+      // The admin-chosen number wins; otherwise fall back to the account's own.
+      const phone = normalisePhone10(wa.adminOtpPhone || account.phone || "");
       if (phone.length !== 10) {
         throw new ApiError(
           "SERVICE_UNAVAILABLE",
-          "2-step admin login is on but this admin account has no WhatsApp number. Add one, or turn 2-step login off.",
+          "2-step admin login is on but no WhatsApp number is set for the code. Add your number in Admin → WhatsApp, or turn 2-step login off.",
         );
       }
 
