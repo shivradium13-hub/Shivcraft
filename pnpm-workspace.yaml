@@ -2,6 +2,27 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@next/env@16.5.1'
+  - '@next/eslint-plugin-next@16.5.1'
+  - '@next/swc-darwin-arm64@16.5.1'
+  - '@next/swc-darwin-x64@16.5.1'
+  - '@next/swc-linux-arm64-gnu@16.5.1'
+  - '@next/swc-linux-arm64-musl@16.5.1'
+  - '@next/swc-linux-x64-gnu@16.5.1'
+  - '@next/swc-linux-x64-musl@16.5.1'
+  - '@next/swc-win32-arm64-msvc@16.5.1'
+  - '@next/swc-win32-x64-msvc@16.5.1'
+  - eslint-config-next@16.5.1
+  - next@16.5.1
 overrides:
   sharp: '>=0.35.5'
   source-map-js: '>=1.2.2'
+  # Pin patched transitive deps pulled in via @vercel/blob (audit 2026-12-08):
+  # cross-spawn <7.1.0 — Windows command/argument injection (1 critical, 2 high)
+  # undici <6.29.2 — TLS cert validation bypass + several DoS (3 high, 2 moderate)
+  # zod <4.6.6 — memory exhaustion on oversized collections (1 high); also our
+  #   own validation layer, and a transitive copy via @vercel/cli-config
+  cross-spawn: '7.1.2'
+  undici: '6.29.2'
+  zod: '>=4.6.7'
