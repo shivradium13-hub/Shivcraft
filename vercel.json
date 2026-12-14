@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/abandon-orders",
       "schedule": "0 2 * * *"
+    },
+    {
+      "path": "/api/cron/track-orders",
+      "schedule": "0 * * * *"
     }
   ]
 }
