@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 
 import type { CategoryNode } from "@/server/catalog/categories";
@@ -14,10 +15,16 @@ function Logo({ height, mobileHeight }: { height: number; mobileHeight: number }
       {/* The brand logo. Both heights are admin-controlled (Storefront settings):
           a smaller one on phones, the full one from the `sm` breakpoint up. Width
           scales with height; max-w keeps it from crowding a narrow phone. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      {/* next/image serves a small, modern (WebP/AVIF) copy sized to how it
+          actually displays — the source PNG is large, so this cuts ~300 KB off
+          every page. priority: it is in the first screen on every page. */}
+      <Image
         src="/logo.png"
         alt="Shiv Radium — Custom Gifts & Printing"
+        width={1178}
+        height={532}
+        priority
+        sizes="250px"
         style={
           { "--logo-h": `${height}px`, "--logo-h-m": `${mobileHeight}px` } as React.CSSProperties
         }

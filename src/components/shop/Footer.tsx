@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const columns = [
@@ -56,10 +57,14 @@ export function Footer({
             {/* The white-wordmark logo sits straight on the dark footer. Both
                 heights are admin-controlled (Storefront settings): a smaller one
                 on phones, the full one from the `sm` breakpoint up. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            {/* next/image serves a small, modern copy sized to display — the
+                source PNG is large. Below the fold, so it lazy-loads by default. */}
+            <Image
               src="/logo-footer.png"
               alt="Shiv Radium — Custom Gifts & Printing"
+              width={1238}
+              height={549}
+              sizes="220px"
               style={
                 {
                   "--flogo-h": `${logoHeight}px`,
