@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { formatPaise } from "@/lib/money";
+import { OrderProgress } from "@/components/shop/OrderProgress";
 import { ProductImage } from "@/components/ui/primitives";
 import { getMyOrders } from "@/server/account/queries";
 import { requireUser } from "@/server/auth/guards";
@@ -55,53 +56,60 @@ export default async function MyOrdersPage() {
       ) : (
         <ul className="space-y-3">
           {orders.map((order) => (
-            <li key={order.id}>
-              <Link
-                href={`/order/${order.orderNumber}`}
-                className="flex gap-3 rounded-card border border-line bg-paper p-3 transition hover:border-brand-300 hover:shadow-card"
-              >
-                <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-brand-50">
-                  <ProductImage src={order.firstImage} alt="" sizes="64px" />
-                </span>
+            <li
+              key={order.id}
+              className="rounded-card border border-line bg-paper transition hover:border-brand-300 hover:shadow-card"
+            >
+              <Link href={`/order/${order.orderNumber}`} className="block p-3">
+                <div className="flex gap-3">
+                  <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-brand-50">
+                    <ProductImage src={order.firstImage} alt="" sizes="64px" />
+                  </span>
 
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-brand-700">
-                      {order.orderNumber}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-brand-700">
+                        {order.orderNumber}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          TONE[order.status] ?? ""
+                        }`}
+                      >
+                        {STATUS_LABEL[order.status]}
+                      </span>
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        TONE[order.status] ?? ""
-                      }`}
-                    >
-                      {STATUS_LABEL[order.status]}
+
+                    <span className="mt-1 block truncate text-sm font-medium text-ink">
+                      {order.firstItem ?? "Order"}
+                      {Number(order.itemCount) > 1 ? (
+                        <span className="text-muted"> +{Number(order.itemCount) - 1} more</span>
+                      ) : null}
+                    </span>
+
+                    <span className="mt-0.5 block text-xs text-muted">
+                      Placed{" "}
+                      {new Date(order.placedAt).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      {order.paymentStatus ? ` · ${order.paymentStatus.replace("_", " ").toLowerCase()}` : ""}
                     </span>
                   </span>
 
-                  <span className="mt-1 block truncate text-sm font-medium text-ink">
-                    {order.firstItem ?? "Order"}
-                    {Number(order.itemCount) > 1 ? (
-                      <span className="text-muted"> +{Number(order.itemCount) - 1} more</span>
-                    ) : null}
+                  <span className="shrink-0 text-right">
+                    <span className="block text-sm font-bold text-ink tabular-nums">
+                      {formatPaise(order.totalP)}
+                    </span>
+                    <span className="mt-1 block text-xs font-semibold text-brand-700">Track →</span>
                   </span>
+                </div>
 
-                  <span className="mt-0.5 block text-xs text-muted">
-                    Placed{" "}
-                    {new Date(order.placedAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                    {order.paymentStatus ? ` · ${order.paymentStatus.replace("_", " ").toLowerCase()}` : ""}
-                  </span>
-                </span>
-
-                <span className="shrink-0 text-right">
-                  <span className="block text-sm font-bold text-ink tabular-nums">
-                    {formatPaise(order.totalP)}
-                  </span>
-                  <span className="mt-1 block text-xs font-semibold text-brand-700">Track →</span>
-                </span>
+                {/* Progress tracker — Confirmed → … → Delivered, with dates. */}
+                <div className="mt-3 border-t border-line pt-3">
+                  <OrderProgress status={order.status} stepDates={order.stepDates} />
+                </div>
               </Link>
             </li>
           ))}

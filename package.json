@@ -18,6 +18,7 @@
     "verify:security": "tsx --env-file=.env.local --tsconfig tsconfig.json scripts/verify-security.ts",
     "test:whatsapp": "tsx --env-file=.env.local --tsconfig tsconfig.json scripts/test-whatsapp-webhook.ts",
     "test:delivery": "tsx --env-file=.env.local --tsconfig tsconfig.json scripts/test-delivery-serviceability.ts",
+    "test:tracking": "tsx --tsconfig tsconfig.json scripts/test-tracking-parse.ts",
     "test:refund": "tsx --env-file=.env.local --tsconfig tsconfig.json scripts/test-refund.ts",
     "test:cancelled": "tsx --env-file=.env.local --tsconfig tsconfig.json scripts/test-cancelled-notify.ts",
     "test:daily-report": "tsx --env-file=.env.local --tsconfig tsconfig.json scripts/test-daily-report.ts",

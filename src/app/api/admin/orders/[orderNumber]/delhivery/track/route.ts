@@ -32,6 +32,7 @@ export const POST = route(
       detail: result?.statusDetail ?? null,
       location: result?.location ?? null,
       updatedAt: result?.updatedAt ?? null,
+      scans: result?.scans ?? [],
     });
   },
 );

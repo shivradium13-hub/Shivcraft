@@ -66,6 +66,14 @@ export async function getMyOrders(userId: string) {
         SELECT p.status FROM payments p WHERE p.order_id = "orders"."id"
         ORDER BY p.created_at DESC LIMIT 1
       )`,
+      // When each status was first reached, so the list can show a progress
+      // stepper with dates: { "CONFIRMED": "2026-...", "SHIPPED": "2026-...", ... }
+      stepDates: sql<Record<string, string> | null>`(
+        SELECT json_object_agg(t.status, t.first_at) FROM (
+          SELECT status, min(created_at) AS first_at FROM order_events
+          WHERE order_id = "orders"."id" GROUP BY status
+        ) t
+      )`,
     })
     .from(orders)
     .where(eq(orders.userId, userId))

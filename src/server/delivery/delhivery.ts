@@ -273,14 +273,69 @@ export async function cancelShipment(awb: string): Promise<CancelResult> {
 
 /* ------------------------------------------------------------------ tracking */
 
+/** One courier scan in the parcel's journey (picked up, in transit, out for
+ *  delivery, delivered, …) — what the customer's "Courier Updates" list shows. */
+export type CourierScan = {
+  /** Short status, e.g. "In Transit", "Out for delivery", "Delivered". */
+  status: string;
+  /** The scan's detail line, e.g. "Shipment picked up". */
+  detail: string;
+  /** Where it was scanned, e.g. "Raigarh (Chhattisgarh)". */
+  location: string;
+  /** ISO-ish datetime string Delhivery reports, or null. */
+  at: string | null;
+};
+
 export type TrackResult = {
   status: string;
   statusDetail: string;
   location: string;
   updatedAt: string | null;
+  /** Full scan history, newest first. Empty when the courier has no scans yet. */
+  scans: CourierScan[];
 };
 
-/** Latest tracking status for an AWB. GET /api/v1/packages/json/?waybill=<awb> */
+/**
+ * Pure parser for Delhivery's tracking JSON (GET /api/v1/packages/json). Kept
+ * separate from the fetch so it can be unit-tested with a sample body and no live
+ * call. Reads every field defensively with fallbacks — if the account's shape
+ * differs, the worst case is an empty scan list, never a crash. Returns null when
+ * there is no usable status or scan at all.
+ */
+export function parseTrackResponse(json: unknown): TrackResult | null {
+  const shipment = (json as Record<string, unknown> | null)
+    ?.ShipmentData as Array<Record<string, unknown>> | undefined;
+  const ship = (shipment?.[0]?.Shipment ?? undefined) as Record<string, unknown> | undefined;
+  const status = (ship?.Status ?? undefined) as Record<string, unknown> | undefined;
+
+  const rawScans = Array.isArray(ship?.Scans) ? (ship!.Scans as unknown[]) : [];
+  const scans: CourierScan[] = rawScans
+    .map((s) => {
+      const d = ((s as Record<string, unknown>)?.ScanDetail ?? s ?? {}) as Record<string, unknown>;
+      const at = (d.ScanDateTime ?? d.StatusDateTime ?? null) as string | null;
+      return {
+        status: String(d.Scan ?? d.ScanType ?? "").trim(),
+        detail: String(d.Instructions ?? d.StatusCode ?? "").trim(),
+        location: String(d.ScannedLocation ?? "").trim(),
+        at: at ? String(at) : null,
+      };
+    })
+    .filter((x) => x.status || x.detail)
+    .sort((a, b) => (b.at ? Date.parse(b.at) : 0) - (a.at ? Date.parse(a.at) : 0));
+
+  const latest = (status?.Status as string) ?? scans[0]?.status ?? "";
+  if (!latest && scans.length === 0) return null;
+
+  return {
+    status: latest,
+    statusDetail: (status?.Instructions as string) ?? (status?.StatusType as string) ?? scans[0]?.detail ?? "",
+    location: (status?.StatusLocation as string) ?? scans[0]?.location ?? "",
+    updatedAt: (status?.StatusDateTime as string) ?? scans[0]?.at ?? null,
+    scans,
+  };
+}
+
+/** Latest tracking status + full scan history for an AWB. */
 export async function trackShipment(awb: string): Promise<TrackResult | null> {
   const config = getDelhiveryConfig();
   if (!config) return null;
@@ -293,15 +348,7 @@ export async function trackShipment(awb: string): Promise<TrackResult | null> {
     return null;
   }
 
-  const shipment = json?.ShipmentData?.[0]?.Shipment;
-  const status = shipment?.Status;
-  if (!status) return null;
-  return {
-    status: status.Status ?? "",
-    statusDetail: status.Instructions ?? status.StatusType ?? "",
-    location: status.StatusLocation ?? "",
-    updatedAt: status.StatusDateTime ?? null,
-  };
+  return parseTrackResponse(json);
 }
 
 /** The customer-facing public tracking page for an AWB. */
