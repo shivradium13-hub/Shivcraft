@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { uploadMedia } from "@/lib/admin/upload-media";
+
 export type AdminBannerView = {
   id: string;
   title: string;
@@ -130,17 +132,10 @@ export function BannerManager({
     setUploading(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json?.error?.message ?? "That image could not be uploaded.");
-        return;
-      }
-      set("imageUrl", json.data.url);
-    } catch {
-      setError("The upload did not finish. Try again.");
+      const media = await uploadMedia(file);
+      set("imageUrl", media.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The upload did not finish. Try again.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -161,15 +156,8 @@ export function BannerManager({
     setUploadingPoster(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json?.error?.message ?? "That poster could not be uploaded.");
-        return;
-      }
-      const url = json.data.url as string;
+      const media = await uploadMedia(file);
+      const url = media.url;
       const size = await measure(url);
       setValues((prev) => ({
         ...prev,
@@ -177,8 +165,8 @@ export function BannerManager({
         posterW: size?.w ?? null,
         posterH: size?.h ?? null,
       }));
-    } catch {
-      setError("The upload did not finish. Try again.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The upload did not finish. Try again.");
     } finally {
       setUploadingPoster(false);
       if (posterRef.current) posterRef.current.value = "";

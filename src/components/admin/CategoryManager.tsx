@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { uploadMedia } from "@/lib/admin/upload-media";
+
 export type AdminCategory = {
   id: string;
   parentId: string | null;
@@ -311,12 +313,10 @@ function CategoryRow({
     setUploading(true);
     setUploadError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (res.ok) setImageUrl(json.data.url);
-      else setUploadError(json?.error?.message ?? "That image could not be uploaded.");
+      const media = await uploadMedia(file);
+      setImageUrl(media.url);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "That image could not be uploaded.");
     } finally {
       setUploading(false);
     }
@@ -326,12 +326,10 @@ function CategoryRow({
     setUploadingVideo(true);
     setUploadError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (res.ok) setVideoUrl(json.data.url);
-      else setUploadError(json?.error?.message ?? "That video could not be uploaded.");
+      const media = await uploadMedia(file);
+      setVideoUrl(media.url);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "That video could not be uploaded.");
     } finally {
       setUploadingVideo(false);
     }
@@ -548,12 +546,10 @@ function AddForm({
   async function uploadImage(file: File) {
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (res.ok) setImageUrl(json.data.url);
-      else onError(json?.error?.message ?? "That image could not be uploaded.");
+      const media = await uploadMedia(file);
+      setImageUrl(media.url);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "That image could not be uploaded.");
     } finally {
       setUploading(false);
     }
@@ -562,12 +558,10 @@ function AddForm({
   async function uploadVideo(file: File) {
     setUploadingVideo(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (res.ok) setVideoUrl(json.data.url);
-      else onError(json?.error?.message ?? "That video could not be uploaded.");
+      const media = await uploadMedia(file);
+      setVideoUrl(media.url);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "That video could not be uploaded.");
     } finally {
       setUploadingVideo(false);
     }

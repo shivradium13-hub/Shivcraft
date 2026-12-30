@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 
+import { uploadMedia } from "@/lib/admin/upload-media";
 import { emptyDesign, type CustomerDesign, type ZoneValue } from "@/lib/customizer/design";
 import {
   ACRYLIC_FINISHES,
@@ -816,17 +817,10 @@ function ViewBackground({
     setUploading(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.data?.url) {
-        setError(json?.error?.message ?? "That image did not upload.");
-        return;
-      }
-      onPatch(view.id, { base: json.data.url });
-    } catch {
-      setError("Upload failed — check your connection.");
+      const media = await uploadMedia(file);
+      onPatch(view.id, { base: media.url });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That image did not upload.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -999,17 +993,10 @@ function InsertRow({
     setUploading(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.data?.url) {
-        setError(json?.error?.message ?? "That file did not upload.");
-        return;
-      }
-      onCreate({ imageUrl: json.data.url });
-    } catch {
-      setError("Upload failed — check your connection.");
+      const media = await uploadMedia(file);
+      onCreate({ imageUrl: media.url });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That file did not upload.");
     } finally {
       setUploading(false);
     }
@@ -3094,14 +3081,10 @@ function MediaUploadField({
     setUploading(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.data?.url) onChange(json.data.url);
-      else setError(json?.error?.message ?? "That file could not be uploaded.");
-    } catch {
-      setError("Network problem — try again.");
+      const media = await uploadMedia(file);
+      onChange(media.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That file could not be uploaded.");
     } finally {
       setUploading(false);
     }
@@ -3212,18 +3195,11 @@ function LogoChoicesEditor({
     setUploading(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.data?.url) {
-        const name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "Logo";
-        onChange([...choices, { id: genId(), label: name, imageUrl: json.data.url }]);
-      } else {
-        setError(json?.error?.message ?? "That file could not be uploaded.");
-      }
-    } catch {
-      setError("Network problem — try again.");
+      const media = await uploadMedia(file);
+      const name = file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "Logo";
+      onChange([...choices, { id: genId(), label: name, imageUrl: media.url }]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That file could not be uploaded.");
     } finally {
       setUploading(false);
     }

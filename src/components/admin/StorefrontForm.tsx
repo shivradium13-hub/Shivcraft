@@ -16,6 +16,7 @@ import {
   type ProductFeatureId,
   type StorefrontSettings,
 } from "@/lib/storefront";
+import { uploadMedia } from "@/lib/admin/upload-media";
 
 const HOME_LABEL = new Map(HOME_SECTION_META.map((s) => [s.id, s]));
 
@@ -103,14 +104,10 @@ export function StorefrontForm({ initial }: { initial: StorefrontSettings }) {
     setPopupUploading(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (res.ok) setPopupField("imageUrl", json.data.url);
-      else setError(json?.error?.message ?? "That image could not be uploaded.");
-    } catch {
-      setError("The upload did not finish. Try again.");
+      const media = await uploadMedia(file);
+      setPopupField("imageUrl", media.url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That image could not be uploaded.");
     } finally {
       setPopupUploading(false);
     }

@@ -1,98 +1,64 @@
-import { put } from "@vercel/blob";
+import { head } from "@vercel/blob";
+import { z } from "zod";
 
-import { ApiError, created, route } from "@/server/api/http";
+import { ApiError, created, readJson, route } from "@/server/api/http";
 import { requireAdmin } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { uploads } from "@/server/db/schema";
-import {
-  IMAGE_EXTENSION,
-  IMAGE_REJECTION,
-  MAX_IMAGE_BYTES,
-  oversizeMessage,
-  sniffImage,
-} from "@/server/uploads/image";
-import {
-  MAX_VIDEO_BYTES,
-  VIDEO_EXTENSION,
-  VIDEO_REJECTION,
-  oversizeVideoMessage,
-  sniffVideo,
-} from "@/server/uploads/video";
+import { MAX_IMAGE_BYTES } from "@/server/uploads/image";
 
 export const runtime = "nodejs";
 
+const Body = z.object({
+  pathname: z.string().min(1).max(500),
+  originalName: z.string().max(300).optional(),
+});
+
 /**
- * POST /api/admin/media — product and category artwork (images and short clips).
+ * POST /api/admin/media — finalize an admin catalogue upload (product and
+ * category artwork, banners, customizer art: images and short clips).
  *
- * Both images and short clips are stored PRIVATE and served through
- * /api/media/[id] (which serves only PUBLIC-flagged rows and never checks
- * ownership; customer photos stay on /api/uploads/[id], which always does).
- * The blob store is a private-access store, so a `put` with public access is
- * rejected — everything goes in private and is streamed back through the route.
+ * The bytes went straight to Vercel Blob from the browser (see ./token/route.ts
+ * and src/lib/admin/upload-media.ts — that is what lets files above Vercel's
+ * 4.5 MB function-body cap through). Here we read the authoritative size and
+ * content type back from Blob — never trusting the client's claim — confirm it
+ * is an image or short clip, and record it in `uploads`.
+ *
+ * Both images and clips are stored PRIVATE and served through /api/media/[id]
+ * (which serves only PUBLIC-flagged rows and never checks ownership; customer
+ * photos stay on /api/uploads/[id], which always does).
  */
 export const POST = route(async (request: Request) => {
   const admin = await requireAdmin();
+  const { pathname, originalName } = await readJson(request, Body);
 
-  const form = await request.formData().catch(() => null);
-  const file = form?.get("file");
+  const meta = await head(pathname).catch(() => null);
+  if (!meta) throw new ApiError("BAD_REQUEST", "That upload could not be found. Please try again.");
 
-  if (!(file instanceof File)) throw new ApiError("BAD_REQUEST", "Choose a file to upload.");
-  if (file.size === 0) throw new ApiError("BAD_REQUEST", "That file is empty.");
-  // The absolute ceiling; images get a tighter limit once we know the type.
-  if (file.size > MAX_VIDEO_BYTES) throw new ApiError("BAD_REQUEST", oversizeVideoMessage(file.size));
-
-  const buffer = new Uint8Array(await file.arrayBuffer());
-
-  const imageType = sniffImage(buffer);
-  if (imageType) {
-    if (file.size > MAX_IMAGE_BYTES) throw new ApiError("BAD_REQUEST", oversizeMessage(file.size));
-
-    const blob = await put(
-      `catalogue/${Date.now()}.${IMAGE_EXTENSION[imageType]}`,
-      Buffer.from(buffer),
-      { access: "private", contentType: imageType, addRandomSuffix: true },
-    );
-
-    const [row] = await db
-      .insert(uploads)
-      .values({
-        pathname: blob.pathname,
-        contentType: imageType,
-        bytes: file.size,
-        originalName: file.name.slice(0, 200),
-        userId: admin.id,
-        visibility: "PUBLIC",
-        // Catalogue art is in use from the moment it is uploaded.
-        attachedAt: new Date(),
-      })
-      .returning({ id: uploads.id });
-
-    return created({ id: row.id, url: `/api/media/${row.id}`, kind: "image", contentType: imageType, bytes: file.size });
+  const contentType = meta.contentType || "";
+  const kind = contentType.startsWith("image/")
+    ? "image"
+    : contentType.startsWith("video/")
+      ? "video"
+      : null;
+  if (!kind) throw new ApiError("BAD_REQUEST", "That file is not an image or video.");
+  if (kind === "image" && meta.size > MAX_IMAGE_BYTES) {
+    throw new ApiError("BAD_REQUEST", "That image is over the 20 MB limit. Try a smaller version.");
   }
 
-  const videoType = sniffVideo(buffer);
-  if (videoType) {
-    const blob = await put(
-      `catalogue/${Date.now()}.${VIDEO_EXTENSION[videoType]}`,
-      Buffer.from(buffer),
-      { access: "private", contentType: videoType, addRandomSuffix: true },
-    );
+  const [row] = await db
+    .insert(uploads)
+    .values({
+      pathname: meta.pathname,
+      contentType,
+      bytes: meta.size,
+      originalName: (originalName ?? meta.pathname).slice(0, 200),
+      userId: admin.id,
+      visibility: "PUBLIC",
+      // Catalogue art is in use from the moment it is uploaded.
+      attachedAt: new Date(),
+    })
+    .returning({ id: uploads.id });
 
-    const [row] = await db
-      .insert(uploads)
-      .values({
-        pathname: blob.pathname,
-        contentType: videoType,
-        bytes: file.size,
-        originalName: file.name.slice(0, 200),
-        userId: admin.id,
-        visibility: "PUBLIC",
-        attachedAt: new Date(),
-      })
-      .returning({ id: uploads.id });
-
-    return created({ id: row.id, url: `/api/media/${row.id}`, kind: "video", contentType: videoType, bytes: file.size });
-  }
-
-  throw new ApiError("BAD_REQUEST", `${IMAGE_REJECTION} ${VIDEO_REJECTION}`);
+  return created({ id: row.id, url: `/api/media/${row.id}`, kind, contentType, bytes: meta.size });
 });

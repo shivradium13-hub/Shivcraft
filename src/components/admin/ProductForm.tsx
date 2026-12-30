@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { uploadMedia } from "@/lib/admin/upload-media";
+
 type CategoryOption = { id: string; label: string };
 
 type ImageRow = { id?: string; url: string; alt: string; isPrimary: boolean };
@@ -284,21 +286,19 @@ export function ProductForm({
     setError(null);
     try {
       for (const file of Array.from(files).slice(0, 10)) {
-        const body = new FormData();
-        body.append("file", file);
-        const res = await fetch("/api/admin/media", { method: "POST", body });
-        const json = await res.json();
-        if (!res.ok) {
-          setError(json?.error?.message ?? "That image could not be uploaded.");
+        try {
+          const media = await uploadMedia(file);
+          setValues((prev) => ({
+            ...prev,
+            images: [
+              ...prev.images,
+              { url: media.url, alt: "", isPrimary: prev.images.length === 0 },
+            ],
+          }));
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "That image could not be uploaded.");
           break;
         }
-        setValues((prev) => ({
-          ...prev,
-          images: [
-            ...prev.images,
-            { url: json.data.url, alt: "", isPrimary: prev.images.length === 0 },
-          ],
-        }));
       }
     } finally {
       setUploading(false);
@@ -343,15 +343,10 @@ export function ProductForm({
     setUploadingBanner(true);
     setError(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/media", { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json?.error?.message ?? "That image could not be uploaded.");
-        return;
-      }
-      setBanner(index, { url: json.data.url });
+      const media = await uploadMedia(file);
+      setBanner(index, { url: media.url });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That image could not be uploaded.");
     } finally {
       setUploadingBanner(false);
       if (bannerFileRef.current) bannerFileRef.current.value = "";
