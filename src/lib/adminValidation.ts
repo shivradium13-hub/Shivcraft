@@ -348,3 +348,37 @@ export const settingsSchema = z.object({
 });
 
 export type SettingsInput = z.infer<typeof settingsSchema>;
+
+/* ----------------------------------------------------- size library */
+
+/** A reusable size category, e.g. "Photo Frame". */
+export const sizeCategorySchema = z.object({
+  name: z.string().trim().min(1, "Name the category (e.g. Photo Frame).").max(120),
+  description: optionalText(300),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(100_000).optional(),
+});
+
+/** An optional integer dimension (inches/cm); blank is fine. */
+const dimension = z.number().int().min(1, "Must be at least 1.").max(100_000).nullable().optional();
+
+/** One saved size, e.g. "12 x 18 in" with a default price. */
+export const sizePresetSchema = z.object({
+  categoryId: z.string().uuid("Pick a size category."),
+  label: z.string().trim().min(1, "Give the size a label (e.g. 12 x 18 in).").max(80),
+  width: dimension,
+  height: dimension,
+  diameter: dimension,
+  unit: z.string().trim().min(1).max(12).default("in"),
+  /** Rupees in the form, paise in the column. NULL/blank allowed (no price set). */
+  defaultPrice: rupees.nullable().optional(),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(100_000).optional(),
+});
+
+/** PATCH accepts any subset of the create fields. */
+export const sizeCategoryUpdateSchema = sizeCategorySchema.partial();
+export const sizePresetUpdateSchema = sizePresetSchema.partial();
+
+export type SizeCategoryInput = z.infer<typeof sizeCategorySchema>;
+export type SizePresetInput = z.infer<typeof sizePresetSchema>;

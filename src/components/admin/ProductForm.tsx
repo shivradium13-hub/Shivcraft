@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { uploadMedia } from "@/lib/admin/upload-media";
+import { formatPaise } from "@/lib/money";
+import type { SizeCategoryRow } from "@/server/admin/sizeLibrary";
 
 type CategoryOption = { id: string; label: string };
 
@@ -280,6 +282,84 @@ export function ProductForm({
           : g,
       ),
     );
+
+  /* ---- Optional: pull saved sizes from the Size Library into a "Size" type.
+     Purely a convenience fill — the chosen sizes become ordinary options the
+     admin can still edit. The library is fetched once, only when opened. ---- */
+  const [sizeLibOpen, setSizeLibOpen] = useState(false);
+  const [sizeLib, setSizeLib] = useState<SizeCategoryRow[] | null>(null);
+  const [sizeLibLoading, setSizeLibLoading] = useState(false);
+  const [sizeLibError, setSizeLibError] = useState<string | null>(null);
+  const [sizeLibCatId, setSizeLibCatId] = useState("");
+  const [sizeLibPicked, setSizeLibPicked] = useState<Set<string>>(new Set());
+
+  async function openSizeLibrary() {
+    setSizeLibOpen((v) => !v);
+    if (sizeLib || sizeLibLoading) return;
+    setSizeLibLoading(true);
+    setSizeLibError(null);
+    try {
+      const res = await fetch("/api/admin/size-library");
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Could not load the size library.");
+      const cats = (json.data.categories as SizeCategoryRow[])
+        .map((c) => ({ ...c, presets: c.presets.filter((p) => p.isActive) }))
+        .filter((c) => c.isActive && c.presets.length > 0);
+      setSizeLib(cats);
+      if (cats[0]) setSizeLibCatId(cats[0].id);
+    } catch (e) {
+      setSizeLibError(e instanceof Error ? e.message : "Could not load the size library.");
+    } finally {
+      setSizeLibLoading(false);
+    }
+  }
+
+  const sizeLibCat = sizeLib?.find((c) => c.id === sizeLibCatId) ?? null;
+
+  const togglePicked = (id: string) =>
+    setSizeLibPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  function applySizeLibrary() {
+    if (!sizeLibCat) return;
+    const chosen = sizeLibCat.presets.filter((p) => sizeLibPicked.has(p.id));
+    if (chosen.length === 0) return;
+    const newOptions: OptionRow[] = chosen.map((p) => ({
+      value: p.label,
+      priceDelta: p.defaultPriceP == null ? "0" : (p.defaultPriceP / 100).toString(),
+      stock: "0",
+      sku: "",
+      isActive: true,
+    }));
+    const anyPriced = chosen.some((p) => p.defaultPriceP != null && p.defaultPriceP !== 0);
+
+    setGroups((gs) => {
+      // Merge into an existing "Size" option type if there is one (dropping any
+      // choices it already lists and the blank placeholder); else add a new one.
+      const idx = gs.findIndex((g) => g.name.trim().toLowerCase() === "size");
+      if (idx >= 0) {
+        const existing = gs[idx];
+        const have = new Set(existing.options.map((o) => o.value.trim().toLowerCase()));
+        const merged = [
+          ...existing.options.filter((o) => o.value.trim()),
+          ...newOptions.filter((o) => !have.has(o.value.toLowerCase())),
+        ];
+        const next = [...gs];
+        next[idx] = { ...existing, options: merged, priced: existing.priced || anyPriced };
+        return next;
+      }
+      return [...gs, { key: newAttrKey(), name: "Size", options: newOptions, priced: anyPriced }];
+    });
+
+    // Saved sizes carry a full per-size price, so read the option price as-is.
+    if (anyPriced) set("variantPriceAbsolute", true);
+    setSizeLibPicked(new Set());
+    setSizeLibOpen(false);
+  }
 
   async function uploadImages(files: FileList) {
     setUploading(true);
@@ -610,6 +690,108 @@ export function ProductForm({
           title="Options / variants"
           subtitle="Offer the product in choices the customer picks from — e.g. a Size and a Frame colour. Add an option type for each thing they choose. Tick “This option changes the price” only for the types that affect the price; the rest are just a choice. Leave empty for a single-version product."
         >
+          {/* Optional: fill a "Size" option type from the saved Size Library. */}
+          <div className="mb-4 rounded-xl border border-sr-line bg-sr-canvas">
+            <button
+              type="button"
+              onClick={openSizeLibrary}
+              className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
+            >
+              <span>
+                <span className="block text-sm font-medium text-sr-ink">Use Saved Size Library</span>
+                <span className="block text-xs text-sr-muted">
+                  Pull a saved set of sizes and prices into a “Size” option instead of typing them.
+                </span>
+              </span>
+              <span className="shrink-0 text-sr-muted">{sizeLibOpen ? "▲" : "▼"}</span>
+            </button>
+
+            {sizeLibOpen && (
+              <div className="border-t border-sr-line p-3">
+                {sizeLibLoading ? (
+                  <p className="text-sm text-sr-muted">Loading saved sizes…</p>
+                ) : sizeLibError ? (
+                  <p className="text-sm text-danger">{sizeLibError}</p>
+                ) : !sizeLib || sizeLib.length === 0 ? (
+                  <p className="text-sm text-sr-muted">
+                    No saved sizes yet. Add some in the{" "}
+                    <Link href="/admin/size-library" className="font-semibold text-sr-700 underline">
+                      Size Library
+                    </Link>
+                    .
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="text-xs font-medium text-sr-body">Category</label>
+                      <select
+                        className={`${input} max-w-xs`}
+                        value={sizeLibCatId}
+                        onChange={(e) => {
+                          setSizeLibCatId(e.target.value);
+                          setSizeLibPicked(new Set());
+                        }}
+                      >
+                        {sizeLib.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.presets.length})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {sizeLibCat?.presets.map((p) => {
+                        const on = sizeLibPicked.has(p.id);
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => togglePicked(p.id)}
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                              on
+                                ? "border-sr-600 bg-sr-50 text-sr-700"
+                                : "border-sr-line-strong text-sr-body hover:border-sr-400"
+                            }`}
+                          >
+                            {p.label}
+                            {p.defaultPriceP != null && (
+                              <span className="ml-1 text-sr-muted">· {formatPaise(p.defaultPriceP)}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        className="rounded-lg bg-sr-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                        disabled={sizeLibPicked.size === 0}
+                        onClick={applySizeLibrary}
+                      >
+                        Add {sizeLibPicked.size || ""} selected size{sizeLibPicked.size === 1 ? "" : "s"}
+                      </button>
+                      {sizeLibCat && sizeLibCat.presets.length > 0 && (
+                        <button
+                          type="button"
+                          className="rounded-lg border border-sr-line-strong px-3 py-1.5 text-xs font-semibold text-sr-body hover:border-sr-400"
+                          onClick={() => setSizeLibPicked(new Set(sizeLibCat.presets.map((p) => p.id)))}
+                        >
+                          Select all
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-[11px] text-sr-muted">
+                      Prices come in as the full price for each size. You can edit any of them below before saving.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {groups.some((g) => g.priced) && (
             <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-sr-line bg-sr-canvas px-3 py-2.5">
               <input

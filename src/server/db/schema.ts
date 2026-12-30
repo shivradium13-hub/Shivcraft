@@ -397,6 +397,57 @@ export const customizationFields = pgTable(
   (t) => [index("customization_fields_product_idx").on(t.productId, t.position)],
 );
 
+/* ----------------------------------------------- size presets library */
+
+/**
+ * A reusable library of product sizes, so the admin does not retype the same
+ * sizes (4x6, 5x7, …) and prices on every product.
+ *
+ * This is purely a TEMPLATE SOURCE. Choosing sizes in the product editor copies
+ * them into that product's own `product_variants` (a "Size" option group) — it
+ * does not link to them. Editing a preset here therefore never changes an
+ * existing product; each product keeps its own copy. Nothing at checkout reads
+ * these tables, so they are completely additive to the shop.
+ */
+export const sizeCategories = pgTable(
+  "size_categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: varchar("name", { length: 120 }).notNull(),
+    slug: varchar("slug", { length: 140 }).notNull(),
+    description: varchar("description", { length: 300 }),
+    isActive: boolean("is_active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("size_categories_slug_unique").on(t.slug)],
+);
+
+export const sizePresets = pgTable(
+  "size_presets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => sizeCategories.id, { onDelete: "cascade" }),
+    /** The choice label the customer sees, e.g. "12 x 18 in". */
+    label: varchar("label", { length: 80 }).notNull(),
+    /** Structured dimensions (optional) — used to build and sort the label. */
+    width: integer("width"),
+    height: integer("height"),
+    diameter: integer("diameter"),
+    unit: varchar("unit", { length: 12 }).notNull().default("in"),
+    /** Default selling price in paise. NULL = no default set (blank/0 allowed). */
+    defaultPriceP: integer("default_price_p"),
+    isActive: boolean("is_active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("size_presets_category_idx").on(t.categoryId, t.sortOrder)],
+);
+
 /* -------------------------------------------------------- cart & wishlist */
 
 export const carts = pgTable(

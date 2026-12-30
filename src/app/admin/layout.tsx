@@ -58,6 +58,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Link href="/admin/products" className="shrink-0 whitespace-nowrap text-sr-100 transition hover:text-white">
               Products
             </Link>
+            <Link href="/admin/size-library" className="shrink-0 whitespace-nowrap text-sr-100 transition hover:text-white">
+              Size Library
+            </Link>
             <Link href="/admin/categories" className="shrink-0 whitespace-nowrap text-sr-100 transition hover:text-white">
               Categories
             </Link>
