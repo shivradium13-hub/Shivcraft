@@ -102,7 +102,6 @@ export const productSchema = z
      *  photo + text upload instead. The customizer config is left untouched. */
     simpleUploadMode: z.boolean().default(false),
     isActive: z.boolean().default(true),
-    isBestSeller: z.boolean().default(false),
     isTrending: z.boolean().default(false),
 
     metaTitle: optionalText(200),

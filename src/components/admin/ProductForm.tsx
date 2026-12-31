@@ -64,7 +64,6 @@ export type ProductFormValues = {
   variantPriceAbsolute: boolean;
   simpleUploadMode: boolean;
   isActive: boolean;
-  isBestSeller: boolean;
   isTrending: boolean;
   metaTitle: string;
   metaDescription: string;
@@ -85,7 +84,7 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   // New products use full per-option prices (no "+"): the customer sees each
   // size's actual price, not an amount added to the base. Matches every
   // existing product; an admin can still switch to "+" (delta) per product.
-  isPersonalizable: false, variantPriceAbsolute: true, simpleUploadMode: false, isActive: true, isBestSeller: false, isTrending: false,
+  isPersonalizable: false, variantPriceAbsolute: true, simpleUploadMode: false, isActive: true, isTrending: false,
   metaTitle: "", metaDescription: "",
   images: [], customizationFields: [], variants: [],
 };
@@ -498,7 +497,6 @@ export function ProductForm({
       variantPriceAbsolute: values.variantPriceAbsolute,
       simpleUploadMode: thenDesign ? false : values.simpleUploadMode,
       isActive: values.isActive,
-      isBestSeller: values.isBestSeller,
       isTrending: values.isTrending,
       metaTitle: values.metaTitle,
       metaDescription: values.metaDescription,
@@ -1488,7 +1486,6 @@ export function ProductForm({
       <div className="min-w-0 space-y-4 lg:sticky lg:top-4">
         <Card title="Visibility">
           <Toggle checked={values.isActive} onChange={(v) => set("isActive", v)} label="Live on the storefront" hint="Turn this off to hide it without deleting." />
-          <Toggle checked={values.isBestSeller} onChange={(v) => set("isBestSeller", v)} label="Best seller" />
           <Toggle checked={values.isTrending} onChange={(v) => set("isTrending", v)} label="Trending" />
         </Card>
 

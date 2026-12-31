@@ -76,7 +76,6 @@ export default async function EditProductPage(props: PageProps<"/admin/products/
     variantPriceAbsolute: product.variantPriceAbsolute,
     simpleUploadMode: product.simpleUploadMode,
     isActive: product.isActive,
-    isBestSeller: product.isBestSeller,
     isTrending: product.isTrending,
     metaTitle: product.metaTitle ?? "",
     metaDescription: product.metaDescription ?? "",

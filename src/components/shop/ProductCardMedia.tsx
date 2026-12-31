@@ -22,7 +22,6 @@ export function ProductCardMedia({
   name,
   slug,
   priority = false,
-  bestSeller = false,
   personalizable = false,
   outOfStock = false,
   hoverEnabled = true,
@@ -33,7 +32,6 @@ export function ProductCardMedia({
   name: string;
   slug: string;
   priority?: boolean;
-  bestSeller?: boolean;
   personalizable?: boolean;
   outOfStock?: boolean;
   /** Admin switches: preview other images on hover (desktop) / on tap+swipe (mobile). */
@@ -61,7 +59,6 @@ export function ProductCardMedia({
   const overlays = (
     <>
       <span className="pointer-events-none absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
-        {bestSeller ? <Badge tone="marigold">Best Seller</Badge> : null}
         {personalizable ? <Badge tone="brand">Personalise</Badge> : null}
       </span>
       {outOfStock ? (

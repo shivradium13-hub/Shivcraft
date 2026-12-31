@@ -15,7 +15,6 @@ export type HomeSectionId =
   | "categories"
   | "trending"
   | "offers"
-  | "bestSellers"
   | "personalised"
   | "promises"
   | "testimonials";
@@ -98,7 +97,6 @@ export const HOME_SECTION_META: { id: HomeSectionId; label: string; hint: string
   { id: "categories", label: "Shop by category", hint: "The category slider." },
   { id: "trending", label: "Trending right now", hint: "Products marked trending." },
   { id: "offers", label: "Offer banners", hint: "Promotional offer cards." },
-  { id: "bestSellers", label: "Best sellers", hint: "Products marked best seller." },
   { id: "personalised", label: "Personalised gifts", hint: "The 4-step personalisation band." },
   { id: "promises", label: "Why choose us", hint: "The promise / USP cards below." },
   { id: "testimonials", label: "Customer reviews", hint: "Approved reviews across the shop." },
@@ -118,7 +116,6 @@ export const PRODUCT_FEATURE_META: { id: ProductFeatureId; label: string; hint: 
  *  until the admin changes it. A section not listed here has a fixed layout. */
 export const SECTION_LAYOUT_DEFAULTS: Partial<Record<HomeSectionId, HomeSectionLayout>> = {
   trending: "slider",
-  bestSellers: "grid",
 };
 
 const HOME_IDS = HOME_SECTION_META.map((s) => s.id);

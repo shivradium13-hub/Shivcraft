@@ -17,7 +17,6 @@ export type ProductCard = {
   rating: number;
   ratingCount: number;
   stock: number;
-  isBestSeller: boolean;
   isPersonalizable: boolean;
   /** Whether the card previews other images on hover / on tap+swipe. */
   cardHoverPreview: boolean;
@@ -63,8 +62,8 @@ export async function categoryIdsForSlug(slug: string): Promise<string[]> {
 
 function sortClause(sort: ProductQuery["sort"], term?: string): SQL[] {
   // With a search term and no explicit sort, rank by relevance. Falling back to
-  // popularity here puts a best-seller that merely mentions the word above the
-  // product actually named it.
+  // popularity here would push a highly-rated product that merely mentions the
+  // word above the product actually named it.
   if (term && sort === "popularity") {
     return [
       desc(sql`ts_rank(
@@ -103,7 +102,7 @@ function sortClause(sort: ProductQuery["sort"], term?: string): SQL[] {
       ];
     case "popularity":
     default:
-      return [desc(products.isBestSeller), desc(products.ratingCount), desc(products.createdAt)];
+      return [desc(products.ratingCount), desc(products.createdAt)];
   }
 }
 
@@ -178,7 +177,6 @@ export async function findProducts(
         ratingSum: products.ratingSum,
         ratingCount: products.ratingCount,
         stock: products.stock,
-        isBestSeller: products.isBestSeller,
         isPersonalizable: products.isPersonalizable,
         cardHoverPreview: products.cardHoverPreview,
         cardTouchPreview: products.cardTouchPreview,
@@ -206,7 +204,6 @@ export async function findProducts(
       rating: row.ratingCount > 0 ? Number((row.ratingSum / row.ratingCount).toFixed(1)) : 0,
       ratingCount: row.ratingCount,
       stock: row.stock,
-      isBestSeller: row.isBestSeller,
       isPersonalizable: row.isPersonalizable,
       cardHoverPreview: row.cardHoverPreview,
       cardTouchPreview: row.cardTouchPreview,

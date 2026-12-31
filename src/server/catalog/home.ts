@@ -23,7 +23,6 @@ const cardColumns = {
   ratingSum: products.ratingSum,
   ratingCount: products.ratingCount,
   stock: products.stock,
-  isBestSeller: products.isBestSeller,
   isPersonalizable: products.isPersonalizable,
   cardHoverPreview: products.cardHoverPreview,
   cardTouchPreview: products.cardTouchPreview,
@@ -41,7 +40,6 @@ type CardRow = {
   ratingSum: number;
   ratingCount: number;
   stock: number;
-  isBestSeller: boolean;
   isPersonalizable: boolean;
   cardHoverPreview: boolean;
   cardTouchPreview: boolean;
@@ -60,7 +58,6 @@ function toCard(row: CardRow): ProductCard {
     rating: row.ratingCount > 0 ? Number((row.ratingSum / row.ratingCount).toFixed(1)) : 0,
     ratingCount: row.ratingCount,
     stock: row.stock,
-    isBestSeller: row.isBestSeller,
     isPersonalizable: row.isPersonalizable,
     cardHoverPreview: row.cardHoverPreview,
     cardTouchPreview: row.cardTouchPreview,
@@ -88,7 +85,7 @@ export async function getHomepage() {
     or(isNull(banners.endsAt), gt(banners.endsAt, now)),
   );
 
-  const [heroRows, offerRows, homeCategories, trending, bestSellers, personalised, testimonials] =
+  const [heroRows, offerRows, homeCategories, trending, personalised, testimonials] =
     await Promise.all([
       db
         .select()
@@ -116,7 +113,6 @@ export async function getHomepage() {
         .orderBy(categories.position)
         .limit(20),
       shelf(eq(products.isTrending, true), 10),
-      shelf(eq(products.isBestSeller, true), 10),
       shelf(eq(products.isPersonalizable, true), 10),
       db
         .select({
@@ -143,7 +139,6 @@ export async function getHomepage() {
     offers: offerRows,
     categories: homeCategories,
     trending: trending.map(toCard),
-    bestSellers: bestSellers.map(toCard),
     personalised: personalised.map(toCard),
     testimonials,
   };

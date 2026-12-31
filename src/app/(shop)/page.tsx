@@ -19,7 +19,7 @@ export const revalidate = 120;
 const PROMISE_ICONS = ["✦", "✎", "⛉", "➤", "◷", "☎", "✚", "❖", "✺"];
 
 export default async function HomePage() {
-  const [{ hero, offers, categories, trending, bestSellers, personalised, testimonials }, storefront] =
+  const [{ hero, offers, categories, trending, personalised, testimonials }, storefront] =
     await Promise.all([getHomepage(), getStorefrontSettings()]);
 
   const promises = storefront.promises;
@@ -104,26 +104,6 @@ export default async function HomePage() {
               </div>
             </Link>
           ))}
-        </section>
-      ) : null,
-
-    bestSellers: (layout) =>
-      bestSellers.length > 0 ? (
-        <section>
-          <SectionHeading
-            eyebrow="Loved by customers"
-            title="Best sellers"
-            action={
-              <Link href="/search?sort=rating" className="text-sm font-semibold text-brand-700 hover:underline">
-                View all
-              </Link>
-            }
-          />
-          {layout === "slider" ? (
-            <ProductRail products={bestSellers} />
-          ) : (
-            <ProductGrid products={bestSellers.slice(0, 10)} />
-          )}
         </section>
       ) : null,
 
@@ -277,7 +257,7 @@ export default async function HomePage() {
         enabled ? <Fragment key={id}>{renderers[id](layout)}</Fragment> : null,
       )}
 
-      {trending.length === 0 && bestSellers.length === 0 ? (
+      {trending.length === 0 ? (
         <EmptyState
           title="The shelves are empty"
           message="No products are published yet. Add some from the admin panel and they will appear here straight away."

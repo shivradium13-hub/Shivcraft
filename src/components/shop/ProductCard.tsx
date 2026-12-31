@@ -27,7 +27,6 @@ export function ProductCard({
         name={product.name}
         slug={product.slug}
         priority={priority}
-        bestSeller={product.isBestSeller}
         personalizable={product.isPersonalizable}
         outOfStock={outOfStock}
         hoverEnabled={product.cardHoverPreview}
